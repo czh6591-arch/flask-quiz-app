@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom styles */
+.theme-transition {
+  transition: all 0.3s ease;
+}
+
+.progress-bar {
+  transition: width 0.3s ease;
+}
+
+.status-bubble {
+  animation: fadeInOut 2s ease;
+}
+
+@keyframes fadeInOut {
+  0%, 100% { opacity: 0; }
+  10%, 90% { opacity: 1; }
+}
