@@ -1,18 +1,55 @@
 {% extends 'base.html' %}
 
 {% block content %}
-    <div class="home-div">
-        <img src="{{ url_for('static', filename='images/home.jpg') }}" class="home-img">
-        <div class="info-div">
-            {% if g.user %}
-                <h1>Welcome {{ g.user.username.capitalize() }}, </h1>
-            {% else %}
-                <h1>Sign In, Guest </h1>
+<div class="container mx-auto px-4 py-8">
+    <div class="flex flex-col md:flex-row gap-8 items-center">
+        <div class="md:w-1/2">
+            <img src="{{ url_for('static', filename='images/home.jpg') }}" class="rounded-lg shadow-lg w-full h-auto">
+        </div>
+        <div class="md:w-1/2">
+            <h1 class="text-3xl font-bold mb-4 text-primary dark:text-primary">
+                {% if g.user %}
+                    Welcome {{ g.user.username.capitalize() }}!
+                {% else %}
+                    Welcome to Quiz App!
+                {% endif %}
+            </h1>
+            <p class="text-gray-700 dark:text-gray-300 mb-6">
+                This is a fully responsive quiz app built with Flask and Tailwind CSS. 
+                Test your knowledge by answering a series of questions and see how you perform!
+            </p>
+            
+            {% if last_score %}
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">Your Last Score</h3>
+                    <div class="flex items-center">
+                        <div class="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mr-4">
+                            <span class="text-2xl font-bold text-primary dark:text-primary">{{ last_score }}%</span>
+                        </div>
+                        <div>
+                            {% if last_score >= 90 %}
+                                <span class="text-green-500 font-semibold">Excellent!</span>
+                            {% elif last_score >= 60 %}
+                                <span class="text-yellow-500 font-semibold">Good!</span>
+                            {% else %}
+                                <span class="text-red-500 font-semibold">Try Again!</span>
+                            {% endif %}
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Keep improving!</p>
+                        </div>
+                    </div>
+                </div>
             {% endif %}
-            <h4> Explore the Test Preparation 
-                exclusively made for you!
-            </h4>
-            <a href="{{ url_for('question', id=1)}}">Take the test</a>
+            
+            {% if g.user %}
+                <a href="{{ url_for('question', id=1)}}" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary theme-transition">
+                    <i class="fas fa-play mr-2"></i> Start Quiz
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary theme-transition">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Login to Start
+                </a>
+            {% endif %}
         </div>
     </div>
+</div>
 {% endblock %}

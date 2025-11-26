@@ -7,27 +7,91 @@
         {% endif %}
         
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet"> 
-    
+        <script src="https://cdn.tailwindcss.com"></script>
         <script src="https://kit.fontawesome.com/21d2eca3df.js" crossorigin="anonymous"></script>
-        <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-        <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/mob-styles.css') }}">
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            primary: '#3b82f6',
+                            secondary: '#6366f1',
+                            accent: '#10b981',
+                            neutral: '#1f2937',
+                        },
+                        fontFamily: {
+                            inter: ['Inter', 'sans-serif'],
+                        },
+                    },
+                },
+            }
+        </script>
+        <style type="text/tailwindcss">
+            @layer utilities {
+                .theme-transition {
+                    transition: all 0.3s ease;
+                }
+                .progress-bar {
+                    transition: width 0.3s ease;
+                }
+                .status-bubble {
+                    animation: fadeInOut 2s ease;
+                }
+                @keyframes fadeInOut {
+                    0%, 100% { opacity: 0; }
+                    10%, 90% { opacity: 1; }
+                }
+            }
+        </style>
     </head>
-    <body class="home-bg">
-    <nav>
-        <ul class="nav-links">
-            <li> <a href="{{ url_for('home') }}"> Home </a> </li>
-            {% if not g.user %}
-            <li> <a href="{{ url_for('login') }}"> Login </a> </li>
-            {% else %}
-            <li> <a href="{{ url_for('logout') }}"> Logout </a> </li>
-            {% endif %}
-        </ul>
+    <body class="font-inter bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-50 theme-transition pt-16">
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-gray-800 shadow-md theme-transition">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="{{ url_for('home') }}" class="text-xl font-bold text-primary dark:text-primary">Quiz App</a>
+            <div class="flex items-center space-x-6">
+                <a href="{{ url_for('home') }}" class="nav-link px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition {% if request.endpoint == 'home' %}bg-gray-100 dark:bg-gray-700{% endif %}">Home</a>
+                {% if g.user %}
+                    <a href="{{ url_for('question', id=1) }}" class="nav-link px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition {% if request.endpoint == 'question' %}bg-gray-100 dark:bg-gray-700{% endif %}">Quiz</a>
+                    <a href="{{ url_for('history') }}" class="nav-link px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition {% if request.endpoint == 'history' %}bg-gray-100 dark:bg-gray-700{% endif %}">History</a>
+                {% endif %}
+                {% if not g.user %}
+                    <a href="{{ url_for('login') }}" class="nav-link px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition {% if request.endpoint == 'login' %}bg-gray-100 dark:bg-gray-700{% endif %}">Login</a>
+                {% else %}
+                    <a href="{{ url_for('logout') }}" class="nav-link px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition {% if request.endpoint == 'logout' %}bg-gray-100 dark:bg-gray-700{% endif %}">Logout</a>
+                {% endif %}
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 theme-transition">
+                    <i class="fas fa-moon dark:hidden"></i>
+                    <i class="fas fa-sun hidden dark:inline"></i>
+                </button>
+            </div>
+        </div>
     </nav>
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        // Check for saved theme preference
+        if (localStorage.getItem('theme') === 'dark') {
+            html.classList.add('dark');
+        } else if (localStorage.getItem('theme') === 'light') {
+            html.classList.remove('dark');
+        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            html.classList.add('dark');
+        }
+
+        // Toggle theme on button click
+        themeToggle.addEventListener('click', () => {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+    </script>
     {% with messages = get_flashed_messages() %}
     {% if messages %}
     <ul>

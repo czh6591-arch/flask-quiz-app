@@ -1,22 +1,86 @@
 {% extends 'base.html' %}
 
-
 {% block content %}
-    <div class="ques-div">
-        <form method="post" novalidate>
-            <h2 class="qnum">Question {{q.q_id}}</h2>
-            <div class="dotted-spaced"></div>
-            <hr>
-            <h1 class="ques-heading">{{q.ques}}</h1>
-            <div class="options-div">
-                {{ form.options(class="list-unstyled") }}
+<div class="container mx-auto px-4 py-8">
+    {% if request.args.get('correct') == 'True' %}
+        <div id="status-bubble" class="fixed top-20 right-4 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg status-bubble">
+            <i class="fas fa-check-circle mr-2"></i> Correct!
+        </div>
+    {% elif request.args.get('correct') == 'False' %}
+        <div id="status-bubble" class="fixed top-20 right-4 bg-red-500 text-white px-4 py-2 rounded-full shadow-lg status-bubble">
+            <i class="fas fa-times-circle mr-2"></i> Incorrect!
+        </div>
+    {% endif %}
+    
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+        <!-- Progress Bar -->
+        <div class="mb-6">
+            <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400 mb-2">
+                <span>Progress</span>
+                <span>Question {{ id }} / {{ total_questions }}</span>
             </div>
-            {{ form.submit(class="btn btn-primary btn-lg sub-btn") }}
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                <div class="bg-primary h-2.5 rounded-full progress-bar" style="width: {{ (id / total_questions) * 100 }}%"></div>
+            </div>
+        </div>
+        
+        <!-- Question -->
+        <h1 class="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-200">{{ q.ques }}</h1>
+        
+        <!-- Countdown -->
+        <div class="mb-6">
+            <div id="countdown" class="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto text-2xl font-bold text-primary dark:text-primary">
+                20
+            </div>
+        </div>
+        
+        <!-- Form -->
+        <form method="post" novalidate id="question-form">
+            <div class="space-y-4">
+                {% for field in form.options %}
+                    <div class="option-item">
+                        <label class="flex items-center p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer theme-transition">
+                            <input type="radio" name="options" value="{{ field.value }}" class="w-4 h-4 text-primary focus:ring-primary border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:ring-offset-gray-800 mr-3">
+                            <span class="text-gray-800 dark:text-gray-200">{{ field.label.text }}</span>
+                        </label>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <button type="submit" class="mt-6 w-full py-3 px-4 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary theme-transition">
+                Submit Answer
+            </button>
         </form>
-        <!-- <span class="check-circle">
-            <i class="fas fa-check-circle"></i>
-        </span> -->
     </div>
+</div>
 
+<script>
+    // Countdown timer
+    let timeLeft = 20;
+    const countdownElement = document.getElementById('countdown');
+    const form = document.getElementById('question-form');
+    
+    const countdownInterval = setInterval(() => {
+        timeLeft--;
+        countdownElement.textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            // Submit the form when time is up
+            form.submit();
+        }
+    }, 1000);
+
+    // Fade out status bubble after 2 seconds
+    setTimeout(() => {
+        const statusBubble = document.getElementById('status-bubble');
+        if (statusBubble) {
+            statusBubble.style.opacity = '0';
+            setTimeout(() => {
+                statusBubble.style.display = 'none';
+            }, 300);
+        }
+    }, 2000);
+</script>
 {% endblock %}
 

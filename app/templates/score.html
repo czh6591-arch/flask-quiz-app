@@ -1,19 +1,112 @@
 {% extends 'base.html' %}
 
 {% block content %}
-    <div class="score-main">
-            <div class="highest-score">
-                <div>Highest Score: 69 by </div> <div class="high-score-name">John</div>
-            </div>
-            <h1 class="score-head">Your Score</h1>
-            <div class="score-circle">
-                <h1>{{ g.user.marks }}</h1>
-            </div>
-            <h1 class="congrats-cls">Congratulations! <i class="fas fa-glass-cheers"></i></h1>
-            <div class="redirect-links">
-                <a href="{{ url_for('home') }}"><i class='fas fa-angle-left'></i> Home</a>
-                <a href="#" class="btn btn-primary disabled" >Retake Test</a>
-            </div>
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+    <!-- Header Section -->
+    <div class="flex justify-between items-center mb-8">
+        <div class="highest-score p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+            <div class="text-sm text-gray-500 dark:text-gray-400">Highest Score</div>
+            <div class="text-2xl font-bold">69 by John</div>
+        </div>
+        <div class="flex gap-4">
+            <a href="{{ url_for('home') }}" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                <i class='fas fa-home mr-2'></i> Home
+            </a>
+            <a href="{{ url_for('question', id=1) }}" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors">
+                <i class='fas fa-redo mr-2'></i> Retake Test
+            </a>
+        </div>
     </div>
-    <!-- <p>Your Final Score is {{ g.user.marks }}. Congratulations <3</p> -->
+
+    <!-- Score Section -->
+    <div class="grid md:grid-cols-2 gap-8 mb-12">
+        <div class="flex justify-center items-center">
+            <div class="relative w-64 h-64">
+                <!-- Circular Score Ring -->
+                <svg class="w-full h-full" viewBox="0 0 100 100">
+                    <circle class="stroke-current text-gray-200 dark:text-gray-700" stroke-width="8" fill="transparent" r="42" cx="50" cy="50" />
+                    <circle class="stroke-current text-green-500 dark:text-green-400" stroke-width="8" stroke-dasharray="263" stroke-dashoffset="{{ 263 - (score / total_questions) * 263 }}" stroke-linecap="round" fill="transparent" r="42" cx="50" cy="50" transform="rotate(-90 50 50)" />
+                </svg>
+                <!-- Score Text -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <div class="text-4xl font-bold">{{ score }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">/{{ total_questions }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Section -->
+        <div class="flex flex-col justify-center">
+            <h1 class="text-3xl font-bold mb-4">
+                {% if score == total_questions %}
+                    Perfect Score!
+                {% elif score >= (total_questions * 0.8) %}
+                    Excellent Work!
+                {% elif score >= (total_questions * 0.6) %}
+                    Good Job!
+                {% else %}
+                    Keep Practicing!
+                {% endif %}
+            </h1>
+            <p class="text-gray-600 dark:text-gray-300 mb-6">
+                {% if score == total_questions %}
+                    You got every question right! Great job mastering the material.
+                {% elif score >= (total_questions * 0.8) %}
+                    You did really well! You have a strong understanding of the material.
+                {% elif score >= (total_questions * 0.6) %}
+                You passed! Review the questions you missed to improve your score.
+                {% else %}
+                Don't worry! Everyone starts somewhere. Review the questions you missed and try again.
+                {% endif %}
+            </p>
+            <div class="flex gap-4">
+                <a href="{{ url_for('question', id=1) }}" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors">
+                    Try Again
+                </a>
+                <a href="{{ url_for('home') }}" class="px-6 py-3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-lg transition-colors">
+                    Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incorrect Answers Section -->
+    {% if incorrect_answers %}
+    <div class="mb-8">
+        <h2 class="text-xl font-bold mb-4">Questions You Missed</h2>
+        <div class="space-y-4">
+            {% for item in incorrect_answers %}
+            <div class="p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+                <div class="font-medium mb-2">{{ item.question }}</div>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Your Answer:</div>
+                        <div class="p-2 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 rounded-md">
+                            {{ item.your_answer }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Correct Answer:</div>
+                        <div class="p-2 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded-md">
+                            {{ item.correct_answer }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Footer Section -->
+    <div class="text-center text-gray-500 dark:text-gray-400 text-sm">
+        <p>© 2023 Quiz App. All rights reserved.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Add any JavaScript needed for the score page here
+</script>
 {% endblock %}

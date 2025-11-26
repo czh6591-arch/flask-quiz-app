@@ -28,3 +28,13 @@ class Questions(db.Model):
 
     def __repr__(self):
         return '<Question: {}>'.format(self.ques)
+
+
+class TestHistory(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), index=True)
+    score = db.Column(db.Integer)
+    timestamp = db.Column(db.DateTime, index=True, default=db.func.now())
+
+    def __repr__(self):
+        return '<TestHistory: User {} - Score {}>'.format(self.user_id, self.score)
