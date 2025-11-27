@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="home-container">
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">Welcome to Quiz App</h1>
+            <p class="hero-subtitle">
+                Test your knowledge with our interactive quizzes and challenge yourself to become smarter every day!
+            </p>
+            
+            {% if g.user %}
+            <div class="hero-actions">
+                <a href="{{ url_for('quiz') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-play"></i>
+                    Start Quiz
+                </a>
+            </div>
+            {% else %}
+            <div class="hero-actions">
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Login to Start
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-secondary btn-large">
+                    <i class="fas fa-user-plus"></i>
+                    Register
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="hero-image">
+            <div class="quiz-icon-container">
+                <i class="fas fa-question-circle"></i>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section class="features-section">
+        <h2 class="section-title">Why Choose Quiz App?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h3>Challenging Questions</h3>
+                <p>Test your knowledge with carefully crafted questions across various topics</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3>Track Progress</h3>
+                <p>Monitor your performance with detailed analytics and history</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3>Timed Challenges</h3>
+                <p>Improve your speed and accuracy with timed quiz sessions</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-moon"></i>
+                </div>
+                <h3>Dark Mode</h3>
+                <p>Comfortable learning experience with both light and dark themes</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Recent Score Section -->
+    {% if g.user and recent_test %}
+    <section class="recent-score-section">
+        <h2 class="section-title">Your Recent Performance</h2>
+        <div class="score-card">
+            <div class="score-info">
+                <h3>Last Quiz Score</h3>
+                <p class="score-date">{{ recent_test.date_taken.strftime('%B %d, %Y %H:%M') }}</p>
+            </div>
+            <div class="score-display">
+                <div class="score-circle">
+                    <span class="score-number">{{ recent_test.score }}</span>
+                    <span class="score-max">/{{ recent_test.total_questions * 10 }}</span>
+                </div>
+                <div class="score-percentage">
+                    {{ (recent_test.score / (recent_test.total_questions * 10) * 100)|int }}%
+                </div>
+            </div>
+            <div class="score-actions">
+                <a href="{{ url_for('history') }}" class="btn btn-secondary">
+                    <i class="fas fa-history"></i>
+                    View History
+                </a>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

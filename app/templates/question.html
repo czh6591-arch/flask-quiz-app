@@ -1,22 +1,197 @@
 {% extends 'base.html' %}
 
-
 {% block content %}
-    <div class="ques-div">
-        <form method="post" novalidate>
-            <h2 class="qnum">Question {{q.q_id}}</h2>
-            <div class="dotted-spaced"></div>
-            <hr>
-            <h1 class="ques-heading">{{q.ques}}</h1>
-            <div class="options-div">
-                {{ form.options(class="list-unstyled") }}
-            </div>
-            {{ form.submit(class="btn btn-primary btn-lg sub-btn") }}
-        </form>
-        <!-- <span class="check-circle">
-            <i class="fas fa-check-circle"></i>
-        </span> -->
+<div class="quiz-container">
+    <!-- Progress Bar -->
+    <div class="progress-section">
+        <div class="progress-info">
+            <span class="question-counter">
+                Question {{ quiz_data['current_question'] }} / {{ quiz_data['total_questions'] }}
+            </span>
+            <span class="score-display">
+                Score: {{ quiz_data['score'] }}
+            </span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" style="width: {{ progress }}%;" id="progress-bar"></div>
+        </div>
+        <div class="progress-percentage">{{ progress|int }}%</div>
     </div>
+    
+    <!-- Question Card -->
+    <div class="question-card">
+        <!-- Countdown Timer -->
+        <div class="countdown-container">
+            <div class="countdown" id="countdown">
+                <i class="fas fa-clock"></i>
+                <span id="timer">20</span>s
+            </div>
+        </div>
+        
+        <!-- Question Content -->
+        <form method="post" novalidate id="question-form">
+            <div class="question-header">
+                <h2 class="question-text">{{ q.ques }}</h2>
+            </div>
+            
+            <div class="options-container">
+                {% for subfield in form.options %}
+                <div class="option-card">
+                    {{ subfield(class="option-input") }}
+                    {{ subfield.label(class="option-label") }}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-large" id="submit-btn">
+                    <span>Next Question</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Status Message -->
+    <div class="status-message" id="status-message"></div>
+</div>
 
+<!-- JavaScript for Quiz Features -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Countdown timer
+        let timeLeft = 20;
+        const timerElement = document.getElementById('timer');
+        const countdownElement = document.getElementById('countdown');
+        const form = document.getElementById('question-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const statusMessage = document.getElementById('status-message');
+        
+        // Timer function
+        const timer = setInterval(function() {
+            timeLeft--;
+            timerElement.textContent = timeLeft;
+            
+            // Update timer color based on remaining time
+            if (timeLeft <= 10) {
+                countdownElement.classList.add('warning');
+            }
+            if (timeLeft <= 5) {
+                countdownElement.classList.add('danger');
+            }
+            
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                // Auto-submit the form with no answer
+                autoSubmit();
+            }
+        }, 1000);
+        
+        // Auto-submit function
+        function autoSubmit() {
+            // Disable submit button to prevent double submission
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Submitting...</span>';
+            
+            // Show timeout message
+            showStatusMessage('Time is up! Moving to next question.', 'warning');
+            
+            // Submit the answer via API
+            setTimeout(function() {
+                const selectedOption = document.querySelector('input[name="options"]:checked');
+                const userAnswer = selectedOption ? selectedOption.value : null;
+                
+                fetch('{{ url_for('next_question') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        current_id: {{ q.q_id }},
+                        user_answer: userAnswer
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.redirect) {
+                        window.location.href = data.redirect;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    // Fallback to normal form submission
+                    form.submit();
+                });
+            }, 1000);
+        }
+        
+        // Form submission handler
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Disable submit button to prevent double submission
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Submitting...</span>';
+            
+            // Clear the timer
+            clearInterval(timer);
+            
+            // Get selected answer
+            const selectedOption = document.querySelector('input[name="options"]:checked');
+            if (!selectedOption) {
+                showStatusMessage('Please select an answer before proceeding.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>Next Question</span> <i class="fas fa-arrow-right"></i>';
+                return;
+            }
+            
+            // Check if answer is correct
+            const userAnswer = selectedOption.value;
+            const correctAnswer = '{{ q.ans }}';
+            
+            if (userAnswer === correctAnswer) {
+                showStatusMessage('Correct! Well done!', 'success');
+                selectedOption.parentElement.classList.add('correct');
+            } else {
+                showStatusMessage('Incorrect. The correct answer will be highlighted.', 'error');
+                selectedOption.parentElement.classList.add('incorrect');
+                
+                // Highlight correct answer
+                setTimeout(function() {
+                    const allOptions = document.querySelectorAll('.option-card');
+                    allOptions.forEach(card => {
+                        const input = card.querySelector('input');
+                        if (input.value === correctAnswer) {
+                            card.classList.add('correct');
+                        }
+                    });
+                }, 100);
+            }
+            
+            // Submit after a short delay to show feedback
+            setTimeout(function() {
+                form.submit();
+            }, 1500);
+        });
+        
+        // Show status message
+        function showStatusMessage(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            statusMessage.style.display = 'block';
+            
+            // Hide message after 3 seconds
+            setTimeout(function() {
+                statusMessage.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Animate progress bar
+        const progressBar = document.getElementById('progress-bar');
+        progressBar.style.width = '0%';
+        setTimeout(function() {
+            progressBar.style.width = '{{ progress }}%';
+        }, 100);
+    });
+</script>
 {% endblock %}
-

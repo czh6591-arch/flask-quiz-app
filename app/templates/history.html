@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="history-container">
+    <!-- Page Header -->
+    <header class="history-header">
+        <h1 class="page-title">
+            <i class="fas fa-history"></i>
+            Test History
+        </h1>
+        <p class="page-subtitle">Review your past quiz performance</p>
+    </header>
+    
+    <!-- Stats Overview -->
+    {% if test_history and test_history|length > 0 %}
+    <section class="stats-overview">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Total Tests</span>
+                    <span class="stat-value">{{ test_history|length }}</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Best Score</span>
+                    <span class="stat-value">
+                        {% set max_score = test_history|max(attribute='score') %}
+                        {{ max_score.score }}/{{ max_score.total_questions * 10 }}
+                    </span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Average Score</span>
+                    <span class="stat-value">
+                        {% set total = test_history|sum(attribute='score') %}
+                        {% set avg = total / test_history|length %}
+                        {{ avg|round(1) }}%
+                    </span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-content">
+                    <span class="stat-label">Last Test</span>
+                    <span class="stat-value">
+                        {{ test_history[0].date_taken.strftime('%b %d') }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+    
+    <!-- Test History List -->
+    <section class="history-list">
+        {% if test_history and test_history|length > 0 %}
+        <div class="history-cards">
+            {% for test in test_history %}
+            <div class="history-card">
+                <div class="history-card-header">
+                    <div class="test-date">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>{{ test.date_taken.strftime('%B %d, %Y') }}</span>
+                    </div>
+                    <div class="test-time">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ test.date_taken.strftime('%H:%M') }}</span>
+                    </div>
+                </div>
+                
+                <div class="history-card-content">
+                    <div class="score-display">
+                        <div class="score-circle-small">
+                            <span class="score-number">{{ test.score }}</span>
+                            <span class="score-max">/{{ test.total_questions * 10 }}</span>
+                        </div>
+                        <div class="score-info">
+                            <div class="percentage-bar">
+                                <div class="percentage-fill" 
+                                     style="width: {{ (test.score / (test.total_questions * 10) * 100)|int }}%">
+                                </div>
+                            </div>
+                            <div class="percentage-text">
+                                {{ (test.score / (test.total_questions * 10) * 100)|int }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="test-stats">
+                        <div class="test-stat">
+                            <span class="stat-label">Questions</span>
+                            <span class="stat-value">{{ test.total_questions }}</span>
+                        </div>
+                        <div class="test-stat">
+                            <span class="stat-label">Correct</span>
+                            <span class="stat-value correct">{{ test.score // 10 }}</span>
+                        </div>
+                        <div class="test-stat">
+                            <span class="stat-label">Wrong</span>
+                            <span class="stat-value incorrect">{{ test.wrong_answers|length }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-badge">
+                        {% set percentage = (test.score / (test.total_questions * 10) * 100) %}
+                        {% if percentage >= 90 %}
+                        <span class="badge excellent">
+                            <i class="fas fa-trophy"></i>
+                            Excellent
+                        </span>
+                        {% elif percentage >= 60 %}
+                        <span class="badge good">
+                            <i class="fas fa-star"></i>
+                            Good
+                        </span>
+                        {% else %}
+                        <span class="badge needs-improvement">
+                            <i class="fas fa-chart-line"></i>
+                            Needs Improvement
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="history-card-footer">
+                    <button class="btn btn-outline btn-small view-details-btn" 
+                            data-test-id="{{ test.id }}">
+                        <i class="fas fa-eye"></i>
+                        View Details
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h2>No Test History</h2>
+            <p>You haven't taken any quizzes yet. Start your first quiz to see your progress!</p>
+            <a href="{{ url_for('quiz') }}" class="btn btn-primary">
+                <i class="fas fa-play"></i>
+                Start First Quiz
+            </a>
+        </div>
+        {% endif %}
+    </section>
+    
+    <!-- Test Details Modal -->
+    <div class="modal" id="test-details-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">
+                    <i class="fas fa-list"></i>
+                    Test Details
+                </h2>
+                <button class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="close-modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for history page -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // View details button functionality
+        const viewDetailsBtns = document.querySelectorAll('.view-details-btn');
+        const modal = document.getElementById('test-details-modal');
+        const modalBody = document.getElementById('modal-body');
+        const closeModalBtns = document.querySelectorAll('.modal-close, #close-modal');
+        
+        viewDetailsBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const testId = this.getAttribute('data-test-id');
+                
+                // In a real application, you would fetch the test details from the server
+                // For now, we'll show a placeholder
+                showTestDetails(testId);
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            });
+        });
+        
+        closeModalBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+        });
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+        
+        // Function to show test details
+        function showTestDetails(testId) {
+            // Find the test in the history
+            const test = {% for test in test_history %}
+                        {% if test.id == testId %}
+                        {{ test|tojson }}
+                        {% endif %}
+                        {% endfor %};
+            
+            if (!test) {
+                modalBody.innerHTML = '<p>Test details not found.</p>';
+                return;
+            }
+            
+            const percentage = (test.score / (test.total_questions * 10) * 100);
+            
+            let detailsHTML = `
+                <div class="test-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Date Taken</span>
+                        <span class="summary-value">${new Date(test.date_taken).toLocaleString()}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Score</span>
+                        <span class="summary-value">${test.score}/${test.total_questions * 10}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Percentage</span>
+                        <span class="summary-value">${percentage.toFixed(1)}%</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Correct Answers</span>
+                        <span class="summary-value correct">${test.score // 10}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Wrong Answers</span>
+                        <span class="summary-value incorrect">${test.wrong_answers.length}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Add wrong answers if any
+            if (test.wrong_answers && test.wrong_answers.length > 0) {
+                detailsHTML += `
+                    <div class="wrong-answers-section">
+                        <h3>
+                            <i class="fas fa-exclamation-circle"></i>
+                            Wrong Answers
+                        </h3>
+                        <div class="wrong-answers-list">
+                `;
+                
+                test.wrong_answers.forEach((wrongAnswer, index) => {
+                    detailsHTML += `
+                        <div class="wrong-answer-item">
+                            <div class="question-number">Question ${index + 1}</div>
+                            <p class="question-text">${wrongAnswer.question_text}</p>
+                            <div class="answers-comparison">
+                                <div class="answer-item user-answer">
+                                    <span class="answer-label">Your Answer:</span>
+                                    <span class="answer-text">${wrongAnswer.user_answer}</span>
+                                </div>
+                                <div class="answer-item correct-answer">
+                                    <span class="answer-label">Correct Answer:</span>
+                                    <span class="answer-text">${wrongAnswer.correct_answer}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                detailsHTML += `
+                        </div>
+                    </div>
+                `;
+            }
+            
+            modalBody.innerHTML = detailsHTML;
+        }
+        
+        // Add animations to history cards
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach((entry, index) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }, index * 100);
+                }
+            });
+        }, observerOptions);
+        
+        document.querySelectorAll('.history-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            observer.observe(card);
+        });
+    });
+</script>
+{% endblock %}

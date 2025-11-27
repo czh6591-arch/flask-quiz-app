@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="result-container">
+    <!-- Result Header -->
+    <header class="result-header">
+        <h1 class="result-title">Quiz Complete!</h1>
+        <p class="result-subtitle">Here's how you performed</p>
+    </header>
+    
+    <!-- Score Display -->
+    <section class="score-section">
+        <div class="score-card">
+            <!-- Circular Progress Bar -->
+            <div class="circular-progress">
+                <svg class="circular-progress-svg" viewBox="0 0 100 100">
+                    <circle
+                        class="circular-progress-bg"
+                        cx="50"
+                        cy="50"
+                        r="45"
+                    ></circle>
+                    <circle
+                        class="circular-progress-bar"
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        stroke-dasharray="283"
+                        stroke-dashoffset="{{ 283 - (percentage / 100) * 283 }}"
+                        id="progress-circle"
+                    ></circle>
+                </svg>
+                <div class="circular-progress-text">
+                    <span class="percentage" id="percentage">{{ percentage|int }}</span>
+                    <span class="percentage-symbol">%</span>
+                </div>
+            </div>
+            
+            <!-- Score Details -->
+            <div class="score-details">
+                <h2 class="feedback-text">{{ feedback }}</h2>
+                <div class="score-numbers">
+                    <div class="score-item">
+                        <span class="score-label">Your Score</span>
+                        <span class="score-value">{{ score }}</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-label">Total Questions</span>
+                        <span class="score-value">{{ total_questions }}</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-label">Correct Answers</span>
+                        <span class="score-value">{{ score // 10 }}</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-label">Wrong Answers</span>
+                        <span class="score-value">{{ wrong_answers|length }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Action Buttons -->
+    <section class="action-section">
+        <div class="action-buttons">
+            <a href="{{ url_for('quiz') }}" class="btn btn-primary btn-large">
+                <i class="fas fa-redo"></i>
+                Retake Quiz
+            </a>
+            <a href="{{ url_for('home') }}" class="btn btn-secondary btn-large">
+                <i class="fas fa-home"></i>
+                Go to Home
+            </a>
+            <a href="{{ url_for('history') }}" class="btn btn-outline btn-large">
+                <i class="fas fa-history"></i>
+                View History
+            </a>
+        </div>
+    </section>
+    
+    <!-- Wrong Answers Review -->
+    {% if wrong_answers and wrong_answers|length > 0 %}
+    <section class="review-section">
+        <h2 class="section-title">
+            <i class="fas fa-exclamation-circle"></i>
+            Review Wrong Answers
+        </h2>
+        
+        <div class="review-container">
+            {% for wrong_answer in wrong_answers %}
+            <div class="review-card">
+                <div class="review-header">
+                    <span class="question-number">Question {{ wrong_answer['question_id'] }}</span>
+                    <span class="status-badge incorrect">Incorrect</span>
+                </div>
+                
+                <div class="review-content">
+                    <p class="question-text">{{ wrong_answer['question_text'] }}</p>
+                    
+                    <div class="options-review">
+                        {% for option_key, option_text in wrong_answer['options'].items() %}
+                        <div class="option-review-item
+                            {% if option_text == wrong_answer['user_answer'] %}user-answer
+                            {% elif option_text == wrong_answer['correct_answer'] %}correct-answer
+                            {% endif %}">
+                            <span class="option-letter">{{ option_key|upper }}.</span>
+                            <span class="option-text">{{ option_text }}</span>
+                            {% if option_text == wrong_answer['user_answer'] %}
+                            <i class="fas fa-times wrong-icon"></i>
+                            {% elif option_text == wrong_answer['correct_answer'] %}
+                            <i class="fas fa-check correct-icon"></i>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    
+    <!-- Performance Tips -->
+    <section class="tips-section">
+        <h2 class="section-title">
+            <i class="fas fa-lightbulb"></i>
+            Performance Tips
+        </h2>
+        <div class="tips-container">
+            {% if percentage >= 90 %}
+            <div class="tip-card excellent">
+                <i class="fas fa-trophy"></i>
+                <h3>Outstanding Performance!</h3>
+                <p>You're a quiz master! Keep up the great work and challenge yourself with more difficult questions.</p>
+            </div>
+            {% elif percentage >= 60 %}
+            <div class="tip-card good">
+                <i class="fas fa-star"></i>
+                <h3>Good Job!</h3>
+                <p>You're doing well! Review the wrong answers to identify areas for improvement and practice more.</p>
+            </div>
+            {% else %}
+            <div class="tip-card improvement">
+                <i class="fas fa-book"></i>
+                <h3>Keep Practicing!</h3>
+                <p>Don't worry, practice makes perfect. Review the wrong answers carefully and try again. You'll improve with time!</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<!-- JavaScript for animations -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Animate circular progress bar
+        const progressCircle = document.getElementById('progress-circle');
+        const percentageElement = document.getElementById('percentage');
+        const targetPercentage = {{ percentage|int }};
+        
+        // Reset stroke-dashoffset
+        progressCircle.style.strokeDashoffset = '283';
+        
+        // Animate the circle
+        setTimeout(function() {
+            progressCircle.style.transition = 'stroke-dashoffset 2s ease-in-out';
+            progressCircle.style.strokeDashoffset = 283 - (targetPercentage / 100) * 283;
+        }, 100);
+        
+        // Animate percentage counter
+        let currentPercentage = 0;
+        const increment = targetPercentage / 50;
+        const counter = setInterval(function() {
+            currentPercentage += increment;
+            if (currentPercentage >= targetPercentage) {
+                currentPercentage = targetPercentage;
+                clearInterval(counter);
+            }
+            percentageElement.textContent = Math.floor(currentPercentage);
+        }, 30);
+        
+        // Add scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+        
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+        
+        // Observe review cards and tip cards
+        document.querySelectorAll('.review-card, .tip-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            observer.observe(card);
+        });
+    });
+</script>
+{% endblock %}
